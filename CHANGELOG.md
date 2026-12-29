@@ -1,3 +1,14 @@
+## [Unreleased]
+
+### Added
+
+- Projects and worktrees show the branch checked out in their folder.
+- An open project shows its worktrees already on disk; pressing one opens it.
+
+### Changed
+
+- A new worktree's row is named after its folder, its branch beside it.
+
 ## [0.3.0]
 
 ### Added

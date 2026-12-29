@@ -5,7 +5,7 @@ import { callerOfPrincipal, Things } from "@earendil-works/pi-roam/v1/server";
 import { MachineConnections, reachMachine } from "@earendil-works/pi-roam/v1/server/environments";
 import { placeAccess } from "@earendil-works/pi-roam/v1/server/files";
 import { Worktrees } from "./contract.ts";
-import { addWorktree, GitRefusal, type RunGit, readRepository } from "./git-worktrees.ts";
+import { addWorktree, currentBranch, GitRefusal, type RunGit, readRepository } from "./git-worktrees.ts";
 import { messages } from "./messages.ts";
 
 /** Checking out a big repository takes minutes; anything else ends long before. */
@@ -57,6 +57,7 @@ export default defineFacet((host) => {
 			};
 			return {
 				read: (_args, context) => git((run) => readRepository(run, folder), context),
+				branch: (_args, context) => git(async (run) => ({ branch: await currentBranch(run, folder) }), context),
 				add: (args, context) => git(async (run) => ({ folder: await addWorktree(run, folder, args) }), context),
 			};
 		},

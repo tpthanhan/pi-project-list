@@ -75,6 +75,7 @@ it("makes a worktree and its place inside the project", async () => {
 		assert.ok(existsSync(join(made, ".git")));
 		const read = await worktrees.read({}, ctx);
 		assert.ok(read.kind === "repository" && read.worktrees.length === 1);
+		assert.deepEqual(await worktrees.branch({}, ctx), { branch: "main" });
 		const place = await ctx.get(Workspace, { workspace: project });
 		assert.ok(place.makeWorkspace !== undefined);
 		const input = { folder: made as FolderPath, machine };

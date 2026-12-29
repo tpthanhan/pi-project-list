@@ -6,7 +6,7 @@ import { existsSync, mkdirSync, mkdtempSync, realpathSync, rmSync, writeFileSync
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, beforeEach, it } from "node:test";
-import { addWorktree, type RunGit, readRepository } from "../git-worktrees.ts";
+import { addWorktree, currentBranch, type RunGit, readRepository } from "../git-worktrees.ts";
 
 const run: RunGit = (args, cwd) =>
 	new Promise((resolve, reject) => {
@@ -65,6 +65,13 @@ it("checks out an existing branch, and tracks one only the remote has", async ()
 it("answers the project's own subfolder where the branch has it", async () => {
 	const folder = await addWorktree(run, join(shop, "web"), { branch: "sub", from: null });
 	assert.ok(folder.endsWith("/worktrees/shop/sub/web"), folder);
+});
+
+it("names the branch checked out, the commit where none is, and nothing outside a repository", async () => {
+	assert.equal(await currentBranch(run, join(shop, "web")), "main");
+	git(shop, "checkout", "-q", "--detach");
+	assert.equal(await currentBranch(run, shop), git(shop, "rev-parse", "--short", "HEAD").trim());
+	assert.equal(await currentBranch(run, root), null);
 });
 
 it("refuses a branch in use, a bad name and an unknown start, making nothing", async () => {

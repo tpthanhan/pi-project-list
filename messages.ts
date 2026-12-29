@@ -20,6 +20,7 @@ export const messages = projectListPlugin.messages({
 		creatingWorktree: "Creating… a big repository can take a while",
 		onDisk: "Already on disk",
 		noBranch: "No branch",
+		openWorktree: (path: string) => `Open worktree ${path}`,
 		addWorktree: "Add",
 		notRepository: "This project's folder isn't in a git repository.",
 		noCommits: (main: string) =>
@@ -92,6 +93,7 @@ export const messages = projectListPlugin.messages({
 		creatingWorktree: "Wird erstellt… bei großen Repositories dauert das",
 		onDisk: "Bereits auf der Festplatte",
 		noBranch: "Kein Branch",
+		openWorktree: (path: string) => `Worktree ${path} öffnen`,
 		addWorktree: "Hinzufügen",
 		notRepository: "Der Ordner dieses Projekts ist in keinem Git-Repository.",
 		noCommits: (main: string) =>

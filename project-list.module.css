@@ -139,6 +139,63 @@
 	border-end-start-radius: 8px;
 }
 
+/* A worktree on disk with no place yet: the panel's row grid (icon, name, end), quieter than a row of the panel's. */
+.disk {
+	display: grid;
+	grid-template-columns: var(--semantic-dimension-size-icon) minmax(0, 1fr) fit-content(40%);
+	align-items: center;
+	column-gap: var(--semantic-dimension-space-control-gap-large);
+	inline-size: 100%;
+	min-block-size: var(--row-size);
+	padding-block: 0;
+	padding-inline: calc(var(--rail-row-start, 0px) + var(--rail-depth, 1) * var(--rail-step, 0px))
+		var(--rail-row-end, 0px);
+	border: 0;
+	border-radius: var(--semantic-dimension-radius-small);
+	background: transparent;
+	color: var(--semantic-color-text-secondary);
+	font: var(--semantic-typography-ui-secondary);
+	text-align: start;
+	cursor: pointer;
+}
+
+.disk:disabled {
+	cursor: default;
+}
+
+.disk:focus-visible {
+	outline: var(--semantic-dimension-border-width-focus-halo) solid var(--semantic-color-focus-halo);
+	outline-offset: 0;
+}
+
+@media (hover: hover) {
+	.disk:not(:disabled):hover {
+		background: var(--semantic-color-background-fill-ghost-neutral-hover);
+	}
+}
+
+.diskIcon {
+	display: inline-flex;
+	color: var(--semantic-color-icon-secondary);
+}
+
+.diskIcon > svg {
+	inline-size: 100%;
+	block-size: 100%;
+}
+
+.diskName,
+.diskBranch {
+	min-inline-size: 0;
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+}
+
+.diskBranch {
+	font: var(--semantic-typography-ui-tertiary);
+}
+
 /* The panel's own tree leaves out what these groups show. The panel has no hook for that, so this reads its test
  * attributes: if they change, or a group isn't drawn, the tree shows its rows again. */
 [data-coding-section]:has([data-project-list][data-tree="without"])

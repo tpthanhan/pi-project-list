@@ -158,3 +158,14 @@ export function isInside(folder: string, parent: string): boolean {
 	const [inner, outer] = [folderKey(folder), folderKey(parent)];
 	return inner === outer || inner.startsWith(`${outer}/`);
 }
+
+/** The worktrees of a project in `own` that are neither its own folder nor one of `placed`, the folders of places. */
+export function unplacedWorktrees<T extends { readonly path: string }>(
+	worktrees: readonly T[],
+	own: string,
+	placed: readonly (string | null)[],
+): readonly T[] {
+	return worktrees.filter(
+		({ path }) => !isInside(own, path) && !placed.some((folder) => folder !== null && isInside(folder, path)),
+	);
+}

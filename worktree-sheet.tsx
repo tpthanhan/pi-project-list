@@ -26,7 +26,7 @@ import { type RepositoryRead, Worktrees } from "./contract.ts";
 import { messages } from "./messages.ts";
 import { FolderReader, useProjectFolders } from "./project-folders.tsx";
 import styles from "./project-list.module.css";
-import { baseName, isInside, worktreeFolderName } from "./projects.ts";
+import { baseName, unplacedWorktrees, worktreeFolderName } from "./projects.ts";
 import { followAsks, type PlaceRow, takeAsk } from "./worktree-ask.ts";
 
 const SHEET = "new-worktree";
@@ -130,13 +130,10 @@ function WorktreeForm({
 	const make = mayMake(makes, Project) ? place.held.can.make : undefined;
 	const placed = children.rows.filter((row) => row.kind === Project.name);
 	const placesKnown = placed.every((row) => folders.has(row.workspace));
-	const free = read.worktrees.filter(
-		({ path }) =>
-			!isInside(location.folder, path) &&
-			!placed.some((row) => {
-				const folder = folders.get(row.workspace);
-				return typeof folder === "string" && isInside(folder, path);
-			}),
+	const free = unplacedWorktrees(
+		read.worktrees,
+		location.folder,
+		placed.map((row) => folders.get(row.workspace) ?? null),
 	);
 	const name = branch.trim();
 	const exists = read.local.includes(name);
@@ -151,7 +148,8 @@ function WorktreeForm({
 		if (name === "" || make === undefined) return;
 		const made = await making.run(async (ctx) => {
 			const { folder } = await calls.add({ branch: name, from: start === "" ? null : start }, ctx);
-			await addPlace(name, folder, ctx);
+			// Named after its folder: the row shows the branch beside it.
+			await addPlace(worktreeFolderName(name), folder, ctx);
 		});
 		if (made.kind === "done") onAdded();
 		// A worktree made whose place wasn't is on disk now: listed below, to add.
@@ -216,7 +214,7 @@ function WorktreeForm({
 										density="compact"
 										disabled={make === undefined || making.pending}
 										hierarchy="secondary"
-										onClick={() => void adopt(on ?? baseName(path), path)}
+										onClick={() => void adopt(baseName(path), path)}
 									>
 										{t("addWorktree")}
 									</Button>

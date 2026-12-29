@@ -28,6 +28,8 @@ export const Worktrees = projectListPlugin.remote("worktrees", {
 	admission: obj({}),
 	methods: {
 		read: method(obj({}), RepositoryRead),
+		/** What the folder has checked out (`currentBranch`). */
+		branch: method(obj({}), obj({ branch: nullable(str()) })),
 		/** Makes a worktree for `branch` (see `addWorktree`), answering the folder to work in. */
 		add: method(
 			obj({ branch: str({ min: 1, max: 200 }), from: nullable(str({ max: 300 })) }),

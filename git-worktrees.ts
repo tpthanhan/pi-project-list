@@ -65,6 +65,16 @@ export async function readRepository(run: RunGit, folder: string): Promise<Repos
 	};
 }
 
+/** The branch checked out in `folder`, the short commit where none is, or `null` in no repository. */
+export async function currentBranch(run: RunGit, folder: string): Promise<string | null> {
+	const branch = await run(["branch", "--show-current"], folder);
+	if (branch.exitCode !== 0) return null;
+	const name = branch.stdout.trim();
+	if (name !== "") return name;
+	const commit = await run(["rev-parse", "--short", "HEAD"], folder);
+	return commit.exitCode === 0 ? commit.stdout.trim() : null;
+}
+
 /**
  * Makes a worktree of the repository holding `folder` for `branch`: an existing branch checked out, one only a remote
  * has tracked, else a new one from `from` (a branch as `Repository` names it; `null`: what the project has checked

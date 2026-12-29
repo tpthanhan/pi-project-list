@@ -2,7 +2,16 @@
 import assert from "node:assert/strict";
 import { it } from "node:test";
 import { ids } from "@earendil-works/pi-roam/v1/testing";
-import { activityByPlace, type Filters, folderKey, NO_FILTERS, parentOf, rootsOf, shownProjects } from "../projects.ts";
+import {
+	activityByPlace,
+	type Filters,
+	folderKey,
+	NO_FILTERS,
+	parentOf,
+	rootsOf,
+	shownProjects,
+	unplacedWorktrees,
+} from "../projects.ts";
 
 const NOW = 1_000_000_000_000;
 const DAY = 24 * 60 * 60 * 1000;
@@ -59,4 +68,14 @@ it("spells one folder one way, and keeps case where the machine does", () => {
 	assert.equal(parentOf("C:\\Code"), "C:\\");
 	assert.equal(parentOf("/code"), "/");
 	assert.equal(parentOf("/home/me/code/"), "/home/me");
+});
+
+it("leaves out the worktrees that are the project itself or have a place, whatever the path's spelling", () => {
+	const worktrees = ["C:/Repos/72355", "C:/Repos/71877-Core", "C:/x/Core/70651"].map((path) => ({ path }));
+	const free = unplacedWorktrees(worktrees, "C:\\Repos\\Core", ["c:\\repos\\72355\\src", null]);
+	assert.deepEqual(
+		free.map(({ path }) => path),
+		["C:/Repos/71877-Core", "C:/x/Core/70651"],
+	);
+	assert.equal(unplacedWorktrees(worktrees, "C:/x/Core/70651", []).length, 2);
 });

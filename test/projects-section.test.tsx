@@ -74,8 +74,10 @@ function PickCode(props: LocationPickerProps) {
 
 let page: PageStandIns;
 let added: unknown[];
+let branches: Record<string, string>;
 beforeEach(async () => {
 	added = [];
+	branches = { "C:\\Code\\web": "main", "C:\\Code\\api": "feat/pay" };
 	const entries = standInRows("folder-entries", FolderEntryOrder, listed);
 	page = await pageStandIns(
 		{
@@ -121,6 +123,7 @@ beforeEach(async () => {
 									remote: ["origin/theirs"],
 									worktrees: [{ path: "C:/Elsewhere/hotfix", branch: "hotfix" }],
 								}),
+								branch: async () => ({ branch: branches[folder] ?? null }),
 								add: async (args) => {
 									added.push(args);
 									return { folder: "C:/Code/worktrees/web/feat-x" };
@@ -269,10 +272,37 @@ it("makes a worktree from a project's menu, and its place inside the project", a
 	const made = page.log.calls.find(({ method }) => method === "makeWorkspace");
 	assert.deepEqual(made?.args, {
 		kind: Project.name,
-		name: "feat/x",
+		name: "feat-x",
 		input: { folder: "C:/Code/worktrees/web/feat-x", machine },
 	});
 	assert.deepEqual(made?.params, { workspace: ids.workspace("p1") });
+});
+
+it("shows each project's branch, again after a switch, and none outside a repository", async () => {
+	const { element } = await section();
+	const shownBranches = () =>
+		[...element.querySelectorAll("[data-project-branch]")].map((branch) => branch.textContent);
+	await waitFor(() => assert.deepEqual(shownBranches(), ["feat/pay", "main"]));
+	branches["C:\\Code\\web"] = "hotfix";
+	window.dispatchEvent(new Event("focus"));
+	await waitFor(() => assert.deepEqual(shownBranches(), ["feat/pay", "hotfix"]));
+});
+
+it("shows a worktree already on disk in its open project, and makes its place when pressed", async () => {
+	const { element, queries } = await section();
+	await page.user.click(queries.getByRole("button", { name: /what is in web/ }));
+	const row = await queries.findByRole("button", { name: /hotfix/ });
+	assert.equal(element.querySelectorAll("[data-disk-worktree]").length, 1);
+	assert.ok(!page.log.calls.some(({ method }) => method === "makeWorkspace"), "showing makes nothing");
+	await page.user.click(row);
+	await waitFor(() => assert.ok(page.log.calls.some(({ method }) => method === "makeWorkspace")));
+	const made = page.log.calls.find(({ method }) => method === "makeWorkspace");
+	assert.deepEqual(made?.args, {
+		kind: Project.name,
+		name: "hotfix",
+		input: { folder: "C:/Elsewhere/hotfix", machine },
+	});
+	assert.deepEqual(added, []);
 });
 
 it("adds a worktree already on disk without git making one", async () => {

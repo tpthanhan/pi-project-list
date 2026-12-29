@@ -6,6 +6,8 @@ import { SessionWorkspace } from "@earendil-works/pi-roam/v1/sessions";
 import { CallSplitIcon, ErrorLine, KeyboardArrowDownIcon, useMessages } from "@earendil-works/pi-roam/v1/web";
 import { type RailModel, type RailRow, RailRowView } from "@earendil-works/pi-roam/v1/web/coding";
 import { type CSSProperties, type ReactNode, useMemo } from "react";
+import { BranchLine } from "./branch-line.tsx";
+import { DiskWorktrees } from "./disk-worktrees.tsx";
 import { messages } from "./messages.ts";
 import styles from "./project-list.module.css";
 import { isProject } from "./worktree-ask.ts";
@@ -63,7 +65,8 @@ export function TreeRow({
 	/** A project inside a project: a worktree's place, drawn with a branch. */
 	readonly worktree?: boolean;
 }) {
-	const drawn = useMemo(() => (worktree ? withBranchIcon(model) : model), [worktree, model]);
+	const project = isProject(row);
+	const drawn = useMemo(() => (project ? withBranch(model, worktree) : model), [project, worktree, model]);
 	const opening = model.state.useOpening(row.workspace);
 	const open = row.kind === "workspace" && model.folds(row) && opening !== "folded";
 	return (
@@ -78,9 +81,19 @@ export function TreeRow({
 	);
 }
 
-/** `model` drawing every row's icon as a branch. */
-function withBranchIcon(model: RailModel): RailModel {
-	return { ...model, look: (row) => ({ ...model.look(row), icon: { kind: "kind", component: CallSplitIcon } }) };
+/** `model` drawing a project's row with its branch at the end, a worktree's with a branch icon too. */
+function withBranch(model: RailModel, worktree: boolean): RailModel {
+	return {
+		...model,
+		look: (row) => {
+			const look = model.look(row);
+			return {
+				...look,
+				line: BranchLine,
+				icon: worktree ? { kind: "kind", component: CallSplitIcon } : look.icon,
+			};
+		},
+	};
 }
 
 type InsideProps = { readonly row: RailRow; readonly model: RailModel; readonly depth: number };
@@ -116,6 +129,13 @@ function Inside({ row, model, depth }: InsideProps) {
 				<p className={styles.note} style={depthStyle(depth)}>
 					{t("empty")}
 				</p>
+			) : null}
+			{isProject(row) && row.path.length === 2 ? (
+				<DiskWorktrees
+					placed={level.places.filter(isProject).map((each) => each.workspace)}
+					project={row.workspace}
+					style={depthStyle(depth)}
+				/>
 			) : null}
 		</>
 	);
