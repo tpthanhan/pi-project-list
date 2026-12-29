@@ -102,7 +102,7 @@ function passes(wanted: Activity, doing: ProjectActivity, now: number): boolean 
 }
 
 /** Whether `name` holds `query` anywhere (folder names are often one long word), or each word of it starts one. */
-function matchesName(name: string, query: string): boolean {
+export function matchesName(name: string, query: string): boolean {
 	return query === "" || name.toLowerCase().includes(query.toLowerCase()) || matchesWords(name, query);
 }
 

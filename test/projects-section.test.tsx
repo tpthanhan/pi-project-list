@@ -173,6 +173,21 @@ it("filters by name, and by root folder", async () => {
 	await waitFor(() => assert.deepEqual(shown(element), ["docs", "Payments", "web"]));
 });
 
+it("shows only the projects chosen, until they are ticked again", async () => {
+	const { element, queries } = await section();
+	await page.user.click(queries.getByRole("button", { name: "Filter and sort projects" }));
+	await page.user.click(await page.screen.findByRole("menuitem", { name: "Choose projects" }));
+	await page.user.click(await page.screen.findByRole("button", { name: "Select none" }));
+	await waitFor(() => assert.deepEqual(shown(element), []));
+	await page.user.click(page.screen.getByRole("checkbox", { name: "web" }));
+	await page.user.click(page.screen.getByRole("button", { name: "Done" }));
+	await waitFor(() => assert.deepEqual(shown(element), ["web"]));
+	await page.user.click(await queries.findByRole("button", { name: "Choose projects (2 hidden)" }));
+	await page.user.click(await page.screen.findByRole("button", { name: "Select all" }));
+	await waitFor(() => assert.deepEqual(shown(element), ["docs", "Payments", "web"]));
+	assert.equal(page.log.calls.length, 0);
+});
+
 it("opens a project in place", async () => {
 	const { element, queries } = await section();
 	await page.user.click(queries.getByRole("button", { name: /what is in web/ }));

@@ -1,7 +1,7 @@
 {
 	"$schema": "https://pi.dev/schemas/pi-roam-plugin.schema.json",
 	"name": "local.project-list",
-	"version": "0.1.0",
+	"version": "0.2.0",
 	"title": "Project list",
 	"description": "Adds a Projects list to the coding app's left panel: search projects by name, filter them by activity or root folder, sort them, and turn every folder inside a root folder into a project at once.",
 	"icon": "folder",

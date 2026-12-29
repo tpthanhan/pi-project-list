@@ -3,7 +3,7 @@
 // tree below. A row's fold is the tree's too: a project opened here is open there.
 
 import { Button, IconButton, Input } from "@earendil-works/elanor-react";
-import { mayMake, nullable, obj, oneOf, RolePlaces, str, type WorkspaceId } from "@earendil-works/pi-roam/v1";
+import { arr, mayMake, nullable, obj, oneOf, RolePlaces, str, type WorkspaceId } from "@earendil-works/pi-roam/v1";
 import { Project } from "@earendil-works/pi-roam/v1/coding";
 import { SessionWorkspace } from "@earendil-works/pi-roam/v1/sessions";
 import {
@@ -20,10 +20,12 @@ import {
 	usePopup,
 	useSheet,
 	useWorkspace,
+	VisibilityIcon,
 } from "@earendil-works/pi-roam/v1/web";
 import { type RailModel, type RailRow, RailRowView } from "@earendil-works/pi-roam/v1/web/coding";
 import { type CSSProperties, type ReactNode, useMemo, useState } from "react";
 import { AddRoot } from "./add-root.tsx";
+import { ChooseProjects } from "./choose-projects.tsx";
 import { messages } from "./messages.ts";
 import { projectListPlugin } from "./plugin.ts";
 import { FolderReader, useProjectFolders } from "./project-folders.tsx";
@@ -51,12 +53,19 @@ const Folded = web.pageSlot<"open" | "folded">("folded", {
 	stored: { version: 1, schema: oneOf("open", "folded") },
 });
 
+/** The projects the person left out of the list, kept as the filters are: one made later shows. */
+const Hidden = web.pageSlot<readonly string[]>("hidden", {
+	initial: [],
+	stored: { version: 1, schema: arr(str()) },
+});
+
 type PlaceRow = Extract<RailRow, { readonly kind: "workspace" }>;
 
 /** How many rows show before "Show all", so a big root folder leaves the tree in reach. */
 const FIRST = 15;
 
 const ADD = "add-root";
+const CHOOSE = "choose-projects";
 const MAKES = ["makes"] as const;
 const LIST = ["list"] as const;
 
@@ -68,6 +77,8 @@ export function ProjectsSection({ root, model }: { readonly root: WorkspaceId; r
 	const mayAdd = place.kind === "ready" && mayMake(place.held.data.makes, Project);
 	const [filters, setFilters] = usePageSlot(KeptFilters);
 	const [folded, setFolded] = usePageSlot(Folded);
+	const [hiddenIds, setHidden] = usePageSlot(Hidden);
+	const hidden = useMemo(() => new Set(hiddenIds), [hiddenIds]);
 	const [query, setQuery] = useState("");
 	const [all, setAll] = useState(false);
 	const menu = usePopup();
@@ -124,7 +135,9 @@ export function ProjectsSection({ root, model }: { readonly root: WorkspaceId; r
 
 	const waiting = (wantsActivity && sessions.kind === "loading") || (filters.root !== null && !foldersKnown);
 	const problem = wantsActivity && sessions.kind === "failed" ? sessions.error : undefined;
-	const shown = waiting ? [] : shownProjects(projects, query, filters, { activity, folders, now: Date.now() });
+	const chosen = projects.filter(({ workspace }) => !hidden.has(workspace));
+	const hiddenCount = projects.length - chosen.length;
+	const shown = waiting ? [] : shownProjects(chosen, query, filters, { activity, folders, now: Date.now() });
 	const rows = all ? shown : shown.slice(0, FIRST);
 	const filtered = filters.activity !== "any" || filters.root !== null;
 	const open = folded === "open";
@@ -149,7 +162,11 @@ export function ProjectsSection({ root, model }: { readonly root: WorkspaceId; r
 					</span>
 				</Button>
 				{projects.length === 0 ? null : (
-					<FilterMenu filtered={filtered} popup={menu}>
+					<FilterMenu filtered={filtered || hiddenCount > 0} popup={menu}>
+						<Menu.Item icon={<VisibilityIcon />} onClick={() => sheet.open(CHOOSE)}>
+							{t("choose")}
+						</Menu.Item>
+						<Menu.Separator />
 						<Choices
 							label={t("activity")}
 							onPick={(next) => setFilters({ ...filters, activity: next })}
@@ -232,11 +249,21 @@ export function ProjectsSection({ root, model }: { readonly root: WorkspaceId; r
 						<PlaceItem depth={0} key={row.workspace} model={model} row={row} />
 					))}
 					{projects.length > 0 && !waiting && shown.length === 0 ? (
-						<p className={styles.note}>{t("noMatch")}</p>
+						<p className={styles.note}>{t(chosen.length === 0 ? "allHidden" : "noMatch")}</p>
 					) : null}
 					{shown.length > FIRST ? (
 						<Button className={styles.line} density="compact" hierarchy="tertiary" onClick={() => setAll(!all)}>
 							{all ? t("showFewer") : t("showAll", shown.length)}
+						</Button>
+					) : null}
+					{hiddenCount > 0 ? (
+						<Button
+							className={styles.line}
+							density="compact"
+							hierarchy="tertiary"
+							onClick={() => sheet.open(CHOOSE)}
+						>
+							{t("chooseHidden", hiddenCount)}
 						</Button>
 					) : null}
 					{filtered ? (
@@ -250,6 +277,23 @@ export function ProjectsSection({ root, model }: { readonly root: WorkspaceId; r
 						</Button>
 					) : null}
 				</>
+			) : null}
+			{sheet.isOpen(CHOOSE) ? (
+				<ChooseProjects
+					hidden={hidden}
+					onChange={(changed, on) =>
+						setHidden((before) => {
+							const next = new Set(before);
+							for (const id of changed) {
+								if (on) next.delete(id);
+								else next.add(id);
+							}
+							return [...next];
+						})
+					}
+					onClose={sheet.close}
+					projects={projects}
+				/>
 			) : null}
 			{adding ? <AddRoot onClose={sheet.close} root={root} taken={taken} /> : null}
 		</div>

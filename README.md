@@ -6,6 +6,8 @@ starting sessions in it, Rename, Archive and Delete work as they do in the tree.
 ## What it does
 
 - **Filter by name**: any part of the name, in any case.
+- **Choose projects** (in the filter menu): tick the projects the list shows. Unticking one only leaves it out of this
+  list. The choice is kept on the device, and projects made later show until you untick them.
 - **Filter menu**: by activity (working now, needs attention, active in the last 7 days, no sessions yet), by root
   folder, and the order (name or latest activity). Your choices are kept on the device; the name you typed is not.
 - **+ (Add root folder)**: pick a folder, and every folder directly inside it is listed ticked. Untick what you don't

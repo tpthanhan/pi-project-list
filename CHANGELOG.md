@@ -1,3 +1,9 @@
+## [0.2.0]
+
+### Added
+
+- Choose projects: pick which projects the list shows.
+
 ## [0.1.0]
 
 ### Added
