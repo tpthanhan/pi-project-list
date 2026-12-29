@@ -96,7 +96,7 @@
  * across to the row at its middle. */
 .item {
 	--row-size: var(--semantic-dimension-size-medium);
-	--tree-line: color-mix(in oklab, var(--semantic-color-icon-secondary) 50%, transparent);
+	--tree-line: color-mix(in oklab, var(--semantic-color-icon-secondary) 50%, var(--semantic-color-background-canvas));
 	--line-start: calc(
 		var(--rail-row-start, 0px) +
 		(var(--rail-depth, 1) - 1) *
@@ -122,21 +122,21 @@
 	pointer-events: none;
 }
 
-.item::before {
+/* Past this row to the next one; the last row has none. */
+.item:not(:last-child)::before {
 	inset-block: 0;
 	border-inline-start: 1px solid var(--tree-line);
 }
 
-/* The last row's line ends where it turns to the row. */
-.item:last-child::before {
-	inset-block-end: auto;
-	block-size: calc(var(--row-size) / 2);
-}
-
+/* Down to the row's middle and round the corner to it. */
 .item::after {
-	inset-block-start: calc(var(--row-size) / 2);
+	inset-block-start: 0;
+	box-sizing: border-box;
+	block-size: calc(var(--row-size) / 2);
 	inline-size: calc(var(--rail-step, 0px) - var(--semantic-dimension-size-icon) / 2 - 4px);
-	border-block-start: 1px solid var(--tree-line);
+	border-block-end: 1px solid var(--tree-line);
+	border-inline-start: 1px solid var(--tree-line);
+	border-end-start-radius: 8px;
 }
 
 /* The panel's own tree leaves out what these groups show. The panel has no hook for that, so this reads its test
