@@ -1,4 +1,4 @@
-/* The Projects section, on the left panel's row grid (its `--rail-row-start` and `--rail-row-end`). */
+/* The Home chat and Projects groups, on the left panel's row grid (its `--rail-row-start` and `--rail-row-end`). */
 
 .head {
 	display: flex;
@@ -10,23 +10,28 @@
 .title {
 	flex: 1;
 	justify-content: flex-start;
+	gap: var(--semantic-dimension-space-control-gap-large);
 	min-inline-size: 0;
 	padding-inline-start: var(--rail-row-start, 0px);
 	color: var(--semantic-color-text-secondary);
 }
 
 .titleText {
+	color: var(--semantic-color-text-primary);
 	font-weight: var(--semantic-font-weight-ui-selected);
 }
 
 .count {
-	margin-inline-start: var(--semantic-dimension-space-gap-x-small);
 	font: var(--semantic-typography-ui-tertiary);
 	font-variant-numeric: tabular-nums;
 }
 
 .caret {
 	display: inline-flex;
+	flex: none;
+	align-items: center;
+	justify-content: center;
+	inline-size: var(--semantic-dimension-size-icon);
 }
 
 .caretFolded {
@@ -45,7 +50,7 @@
 .search {
 	position: relative;
 	padding-block: var(--semantic-dimension-space-gap-x-small);
-	padding-inline: var(--rail-row-start, 0px) var(--rail-row-end, 0px);
+	padding-inline: calc(var(--rail-row-start, 0px) + var(--rail-step, 0px)) var(--rail-row-end, 0px);
 }
 
 .search input {
@@ -69,14 +74,83 @@
 }
 
 .line {
+	/* Under the rows' names, one step in. */
 	display: flex;
 	justify-content: flex-start;
 	inline-size: 100%;
-	padding-inline-start: var(--rail-row-start, 0px);
+	padding-inline-start: calc(var(--rail-row-start, 0px) + var(--rail-step, 0px));
 	color: var(--semantic-color-text-secondary);
 }
 
 .folders {
 	max-block-size: 45vh;
 	overflow-y: auto;
+}
+
+.group {
+	margin-block-end: var(--semantic-dimension-space-gap-small);
+}
+
+/* A row and what is open below it. Its tree line stands under the middle of its parent's icon (the heading's caret for
+ * a group's rows): down the row's whole height, so it reaches the next row past anything open between them, and
+ * across to the row at its middle. */
+.item {
+	--row-size: var(--semantic-dimension-size-medium);
+	--tree-line: color-mix(in oklab, var(--semantic-color-icon-secondary) 50%, transparent);
+	--line-start: calc(
+		var(--rail-row-start, 0px) +
+		(var(--rail-depth, 1) - 1) *
+		var(--rail-step, 0px) +
+		var(--semantic-dimension-size-icon) /
+		2
+	);
+	position: relative;
+}
+
+@media (width < 48rem) {
+	.item {
+		--row-size: var(--semantic-dimension-size-large);
+	}
+}
+
+.item::before,
+.item::after {
+	content: "";
+	position: absolute;
+	z-index: 1;
+	inset-inline-start: var(--line-start);
+	pointer-events: none;
+}
+
+.item::before {
+	inset-block: 0;
+	border-inline-start: 1px solid var(--tree-line);
+}
+
+/* The last row's line ends where it turns to the row. */
+.item:last-child::before {
+	inset-block-end: auto;
+	block-size: calc(var(--row-size) / 2);
+}
+
+.item::after {
+	inset-block-start: calc(var(--row-size) / 2);
+	inline-size: calc(var(--rail-step, 0px) - var(--semantic-dimension-size-icon) / 2 - 4px);
+	border-block-start: 1px solid var(--tree-line);
+}
+
+/* The panel's own tree leaves out what these groups show. The panel has no hook for that, so this reads its test
+ * attributes: if they change, or a group isn't drawn, the tree shows its rows again. */
+[data-coding-section]:has([data-project-list][data-tree="without"])
+	~ [data-coding-section]
+	[data-coding-places]
+	[data-coding-item-of="place"] {
+	display: none;
+}
+
+[data-coding-section]:has([data-home-chat])
+	~ [data-coding-section]
+	[data-coding-places]
+	[data-coding-item-of="session"]:not([data-coding-item-of="place"] *) {
+	display: none;
 }

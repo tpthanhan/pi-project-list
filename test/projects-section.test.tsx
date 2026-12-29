@@ -1,6 +1,7 @@
 // The section inside the real coding app on page stand-ins: filtering by name and root folder, and adding a root
 // folder's children, with the folders that are projects already left out and a refused one named.
 import assert from "node:assert/strict";
+import { readFile } from "node:fs/promises";
 import { afterEach, beforeEach, it } from "node:test";
 import { allow, BACKGROUND_CONTEXT as context, type FolderPath } from "@earendil-works/pi-roam/v1";
 import { Project } from "@earendil-works/pi-roam/v1/coding";
@@ -79,7 +80,12 @@ beforeEach(async () => {
 				kind: ids.kind("pi.things.pi"),
 				name: "Root",
 				makes: [ids.kind(Project.name)],
-				children: [project("p1", "web", "d1"), project("p2", "Payments", "d2"), project("p3", "docs", "d3")],
+				children: [
+					{ workspace: ids.workspace("s0"), kind: ids.kind(SessionWorkspace.name), name: "Loose session" },
+					project("p1", "web", "d1"),
+					project("p2", "Payments", "d2"),
+					project("p3", "docs", "d3"),
+				],
 			},
 			workspaceKinds: [Project, SessionWorkspace],
 			serve: [
@@ -186,6 +192,30 @@ it("shows only the projects chosen, until they are ticked again", async () => {
 	await page.user.click(await page.screen.findByRole("button", { name: "Select all" }));
 	await waitFor(() => assert.deepEqual(shown(element), ["docs", "Payments", "web"]));
 	assert.equal(page.log.calls.length, 0);
+});
+
+it("takes the projects out of the tree below, and nothing else, until asked to show them", async () => {
+	const { element, queries } = await section();
+	const css = await readFile(new URL("../project-list.module.css", import.meta.url), "utf8");
+	const selector = [...css.matchAll(/^(\[data-coding-section\]:has[^{]+)\{/gm)]
+		.map(([, rule]) => rule?.trim())
+		.join(", ");
+	const tree = document.querySelector("[data-coding-places]");
+	await waitFor(() => assert.equal(tree?.querySelectorAll("[data-coding-item]").length, 4));
+	const hidden = () => [...document.querySelectorAll(selector)].map((item) => item.getAttribute("data-coding-item"));
+	assert.deepEqual(hidden(), ["s0", "p3", "p2", "p1"].map(ids.workspace));
+	assert.ok(![...document.querySelectorAll(selector)].some((item) => element.contains(item)));
+	await page.user.click(queries.getByRole("button", { name: "Filter and sort projects" }));
+	await page.user.click(await page.screen.findByRole("menuitemcheckbox", { name: /tree below/ }));
+	await waitFor(() => assert.deepEqual(hidden(), [ids.workspace("s0")]));
+});
+
+it("groups the sessions in no project under Home chat, which folds", async () => {
+	await section();
+	const home = document.querySelector<HTMLElement>("[data-home-chat]")!;
+	assert.deepEqual(shown(home), ["Loose session"]);
+	await page.user.click(within(home).getByRole("button", { name: /Home chat/ }));
+	await waitFor(() => assert.deepEqual(shown(home), []));
 });
 
 it("opens a project in place", async () => {

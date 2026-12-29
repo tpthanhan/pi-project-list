@@ -11,7 +11,6 @@ import {
 	CheckIcon,
 	CloseSmallIcon,
 	ErrorLine,
-	KeyboardArrowDownIcon,
 	Menu,
 	plugin,
 	useHeld,
@@ -22,8 +21,8 @@ import {
 	useWorkspace,
 	VisibilityIcon,
 } from "@earendil-works/pi-roam/v1/web";
-import { type RailModel, type RailRow, RailRowView } from "@earendil-works/pi-roam/v1/web/coding";
-import { type CSSProperties, type ReactNode, useMemo, useState } from "react";
+import type { RailModel, RailRow } from "@earendil-works/pi-roam/v1/web/coding";
+import { type ReactNode, useMemo, useState } from "react";
 import { AddRoot } from "./add-root.tsx";
 import { ChooseProjects } from "./choose-projects.tsx";
 import { messages } from "./messages.ts";
@@ -31,6 +30,7 @@ import { projectListPlugin } from "./plugin.ts";
 import { FolderReader, useProjectFolders } from "./project-folders.tsx";
 import styles from "./project-list.module.css";
 import { activityByPlace, type Filters, folderKey, NO_FILTERS, rootsOf, shownProjects } from "./projects.ts";
+import { GroupHead, TreeRow } from "./tree-rows.tsx";
 
 const web = plugin(projectListPlugin.name);
 
@@ -59,6 +59,12 @@ const Hidden = web.pageSlot<readonly string[]>("hidden", {
 	stored: { version: 1, schema: arr(str()) },
 });
 
+/** Whether the panel's own tree shows the projects too, kept as the filters are. */
+const Tree = web.pageSlot<"without" | "with">("tree", {
+	initial: "without",
+	stored: { version: 1, schema: oneOf("without", "with") },
+});
+
 type PlaceRow = Extract<RailRow, { readonly kind: "workspace" }>;
 
 /** How many rows show before "Show all", so a big root folder leaves the tree in reach. */
@@ -79,6 +85,7 @@ export function ProjectsSection({ root, model }: { readonly root: WorkspaceId; r
 	const [folded, setFolded] = usePageSlot(Folded);
 	const [hiddenIds, setHidden] = usePageSlot(Hidden);
 	const hidden = useMemo(() => new Set(hiddenIds), [hiddenIds]);
+	const [tree, setTree] = usePageSlot(Tree);
 	const [query, setQuery] = useState("");
 	const [all, setAll] = useState(false);
 	const menu = usePopup();
@@ -86,6 +93,13 @@ export function ProjectsSection({ root, model }: { readonly root: WorkspaceId; r
 	const adding = sheet.isOpen(ADD);
 
 	const held = level.kind === "ready" ? level.value : undefined;
+	// The tree marks no row with its kind, so its places are hidden only while every one is a project listed here.
+	const onlyProjects = useMemo(
+		() =>
+			held !== undefined &&
+			model.level(held).places.every((row) => row.kind === "workspace" && row.workspaceKind === Project.name),
+		[model, held],
+	);
 	const projects = useMemo(
 		() =>
 			held === undefined
@@ -142,25 +156,20 @@ export function ProjectsSection({ root, model }: { readonly root: WorkspaceId; r
 	const filtered = filters.activity !== "any" || filters.root !== null;
 	const open = folded === "open";
 	return (
-		<div data-project-list={root}>
+		<div
+			className={styles.group}
+			data-project-list={root}
+			data-tree={tree === "without" && onlyProjects ? "without" : "with"}
+		>
 			{wantsFolders
 				? projects.map((row) => <FolderReader key={row.workspace} project={row.workspace} tell={tell} />)
 				: null}
-			<div className={styles.head}>
-				<Button
-					aria-expanded={open}
-					className={styles.title}
-					hierarchy="tertiary"
-					onClick={() => setFolded(open ? "folded" : "open")}
-				>
-					<span className={styles.titleText}>{t("projects")}</span>
-					<span className={styles.count}>
-						{shown.length === projects.length || waiting ? projects.length : `${shown.length}/${projects.length}`}
-					</span>
-					<span aria-hidden className={open ? styles.caret : `${styles.caret} ${styles.caretFolded}`}>
-						<KeyboardArrowDownIcon />
-					</span>
-				</Button>
+			<GroupHead
+				count={shown.length === projects.length || waiting ? projects.length : `${shown.length}/${projects.length}`}
+				onToggle={() => setFolded(open ? "folded" : "open")}
+				open={open}
+				title={t("projects")}
+			>
 				{projects.length === 0 ? null : (
 					<FilterMenu filtered={filtered || hiddenCount > 0} popup={menu}>
 						<Menu.Item icon={<VisibilityIcon />} onClick={() => sheet.open(CHOOSE)}>
@@ -199,6 +208,16 @@ export function ProjectsSection({ root, model }: { readonly root: WorkspaceId; r
 							]}
 							value={filters.sort}
 						/>
+						<Menu.Separator />
+						<Menu.Item
+							aria-checked={tree === "with"}
+							closeOnClick={false}
+							icon={tree === "with" ? <CheckIcon /> : <span />}
+							onClick={() => setTree(tree === "with" ? "without" : "with")}
+							role="menuitemcheckbox"
+						>
+							{t("inTree")}
+						</Menu.Item>
 					</FilterMenu>
 				)}
 				{mayAdd ? (
@@ -212,7 +231,7 @@ export function ProjectsSection({ root, model }: { readonly root: WorkspaceId; r
 						<AddIcon />
 					</IconButton>
 				) : null}
-			</div>
+			</GroupHead>
 			{open ? (
 				<>
 					{projects.length === 0 ? (
@@ -245,9 +264,11 @@ export function ProjectsSection({ root, model }: { readonly root: WorkspaceId; r
 					)}
 					<ErrorLine text={problem} />
 					{waiting ? <p className={styles.note}>{t("loading")}</p> : null}
-					{rows.map((row) => (
-						<PlaceItem depth={0} key={row.workspace} model={model} row={row} />
-					))}
+					<div>
+						{rows.map((row) => (
+							<TreeRow depth={1} key={row.workspace} model={model} row={row} />
+						))}
+					</div>
 					{projects.length > 0 && !waiting && shown.length === 0 ? (
 						<p className={styles.note}>{t(chosen.length === 0 ? "allHidden" : "noMatch")}</p>
 					) : null}
@@ -368,39 +389,4 @@ function Choices<T extends string | null>({
 			))}
 		</Menu.Group>
 	);
-}
-
-/** A place's row, and what is in it while it is open. */
-function PlaceItem({
-	row,
-	model,
-	depth,
-}: {
-	readonly row: RailRow;
-	readonly model: RailModel;
-	readonly depth: number;
-}) {
-	const opening = model.state.useOpening(row.workspace);
-	const opens = row.kind === "workspace" && row.workspaceKind !== SessionWorkspace.name && model.folds(row);
-	return (
-		// The panel's rows indent by this property; CSSProperties has no field for it.
-		<div style={{ "--rail-depth": depth } as CSSProperties}>
-			<RailRowView model={model} row={row} />
-			{opens && opening !== "folded" ? <Inside depth={depth + 1} model={model} row={row} /> : null}
-		</div>
-	);
-}
-
-/** The sessions and places in an open place. */
-function Inside({ row, model, depth }: { readonly row: RailRow; readonly model: RailModel; readonly depth: number }) {
-	const { t } = useMessages(messages);
-	const answer = model.source.useRowLevel(row.workspace, row.path);
-	const held = answer.kind === "ready" ? answer.value : undefined;
-	const level = useMemo(() => (held === undefined ? undefined : model.level(held)), [model, held]);
-	if (answer.kind === "failed") return <ErrorLine text={answer.error} />;
-	if (answer.kind === "unavailable") return <p className={styles.note}>{answer.why ?? t("notAvailable")}</p>;
-	if (level === undefined || held?.children === undefined) return null;
-	const rows = [...level.sessions, ...level.places];
-	if (rows.length === 0) return <p className={styles.note}>{t("empty")}</p>;
-	return rows.map((each) => <PlaceItem depth={depth} key={each.workspace} model={model} row={each} />);
 }

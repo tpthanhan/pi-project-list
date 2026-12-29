@@ -4,6 +4,7 @@ import { projectListPlugin } from "./plugin.ts";
 
 export const messages = projectListPlugin.messages({
 	en: {
+		homeChat: "Home chat",
 		projects: "Projects",
 		filterByName: "Filter by name",
 		clearName: "Clear name",
@@ -29,6 +30,7 @@ export const messages = projectListPlugin.messages({
 		chooseHidden: (count: number) => `Choose projects (${count} hidden)`,
 		allHidden: "Every project is hidden.",
 		done: "Done",
+		inTree: "Also show projects in the tree below",
 		noProjects: "No projects yet. Use + to add the folders inside a root folder.",
 		noMatch: "No projects match.",
 		loading: "Loading…",
@@ -51,6 +53,7 @@ export const messages = projectListPlugin.messages({
 		retry: "Retry",
 	},
 	de: {
+		homeChat: "Home-Chat",
 		projects: "Projekte",
 		filterByName: "Nach Name filtern",
 		clearName: "Name löschen",
@@ -76,6 +79,7 @@ export const messages = projectListPlugin.messages({
 		chooseHidden: (count: number) => `Projekte auswählen (${count} ausgeblendet)`,
 		allHidden: "Alle Projekte sind ausgeblendet.",
 		done: "Fertig",
+		inTree: "Projekte auch im Baum darunter zeigen",
 		noProjects: "Noch keine Projekte. Mit + fügen Sie die Ordner eines Stammordners hinzu.",
 		noMatch: "Keine passenden Projekte.",
 		loading: "Lädt…",

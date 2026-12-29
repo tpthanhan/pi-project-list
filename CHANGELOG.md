@@ -2,7 +2,10 @@
 
 ### Added
 
+- Home chat: a group for the sessions in no project.
+- Both groups indent their rows on tree lines, and an open project shows its documents.
 - Choose projects: pick which projects the list shows.
+- The tree below no longer repeats the projects; the filter menu can bring them back.
 
 ## [0.1.0]
 
