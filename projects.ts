@@ -137,3 +137,24 @@ export function folderKey(path: string): string {
 	const plain = windows ? path.replaceAll("\\", "/").toLowerCase() : path;
 	return plain.length > 1 ? plain.replace(/\/+$/, "") : plain;
 }
+
+/** The last part of a path: a folder's own name. */
+export function baseName(path: string): string {
+	return (
+		path
+			.replace(/[\\/]+$/, "")
+			.split(/[\\/]/)
+			.at(-1) ?? path
+	);
+}
+
+/** The folder name of branch `branch`'s worktree: `feat/login` is `feat-login`. */
+export function worktreeFolderName(branch: string): string {
+	return branch.replace(/[^\p{L}\p{N}._-]+/gu, "-").replace(/^[-.]+|[-.]+$/g, "") || "worktree";
+}
+
+/** Whether folder `folder` is `parent` or inside it. */
+export function isInside(folder: string, parent: string): boolean {
+	const [inner, outer] = [folderKey(folder), folderKey(parent)];
+	return inner === outer || inner.startsWith(`${outer}/`);
+}

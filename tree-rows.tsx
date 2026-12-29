@@ -3,11 +3,12 @@
 
 import { Button } from "@earendil-works/elanor-react";
 import { SessionWorkspace } from "@earendil-works/pi-roam/v1/sessions";
-import { ErrorLine, KeyboardArrowDownIcon, useMessages } from "@earendil-works/pi-roam/v1/web";
+import { CallSplitIcon, ErrorLine, KeyboardArrowDownIcon, useMessages } from "@earendil-works/pi-roam/v1/web";
 import { type RailModel, type RailRow, RailRowView } from "@earendil-works/pi-roam/v1/web/coding";
 import { type CSSProperties, type ReactNode, useMemo } from "react";
 import { messages } from "./messages.ts";
 import styles from "./project-list.module.css";
+import { isProject } from "./worktree-ask.ts";
 
 /** A group's heading: its fold, its title and count, then `children` (its buttons). */
 export function GroupHead({
@@ -54,16 +55,20 @@ export function TreeRow({
 	row,
 	model,
 	depth,
+	worktree = false,
 }: {
 	readonly row: RailRow;
 	readonly model: RailModel;
 	readonly depth: number;
+	/** A project inside a project: a worktree's place, drawn with a branch. */
+	readonly worktree?: boolean;
 }) {
+	const drawn = useMemo(() => (worktree ? withBranchIcon(model) : model), [worktree, model]);
 	const opening = model.state.useOpening(row.workspace);
 	const open = row.kind === "workspace" && model.folds(row) && opening !== "folded";
 	return (
 		<div className={styles.item} style={depthStyle(depth)}>
-			<RailRowView model={model} row={row} />
+			<RailRowView model={drawn} row={row} />
 			{!open ? null : row.workspaceKind === SessionWorkspace.name ? (
 				<Things depth={depth + 1} model={model} row={row} />
 			) : (
@@ -71,6 +76,11 @@ export function TreeRow({
 			)}
 		</div>
 	);
+}
+
+/** `model` drawing every row's icon as a branch. */
+function withBranchIcon(model: RailModel): RailModel {
+	return { ...model, look: (row) => ({ ...model.look(row), icon: { kind: "kind", component: CallSplitIcon } }) };
 }
 
 type InsideProps = { readonly row: RailRow; readonly model: RailModel; readonly depth: number };
@@ -94,7 +104,13 @@ function Inside({ row, model, depth }: InsideProps) {
 		<>
 			{model.thingsShown === "none" ? null : <Things depth={depth} model={model} row={row} />}
 			{rows.map((each) => (
-				<TreeRow depth={depth} key={each.workspace} model={model} row={each} />
+				<TreeRow
+					depth={depth}
+					key={each.workspace}
+					model={model}
+					row={each}
+					worktree={isProject(row) && isProject(each)}
+				/>
 			))}
 			{level.sessions.length + level.places.length === 0 ? (
 				<p className={styles.note} style={depthStyle(depth)}>

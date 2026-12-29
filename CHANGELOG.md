@@ -1,3 +1,9 @@
+## [0.3.0]
+
+### Added
+
+- Worktrees: New worktree… in a project's menu makes one with git, and it shows under its project.
+
 ## [0.2.0]
 
 ### Added

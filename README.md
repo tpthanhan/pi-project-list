@@ -16,6 +16,19 @@ starting sessions in it, Rename, Archive and Delete work as they do in the tree.
   out, and hidden folders (`.git`) aren't listed. Closing the sheet stops before the next project.
 - **Rename**: a project's ⋯ menu, or right click. The folder on disk keeps its name.
 
+## Worktrees
+
+Right click a project (or its ⋯) and choose **New worktree…**. Type a branch:
+
+- a name the repository has is checked out, one only `origin` has is tracked, and any other is made new from the branch
+  under **Start from**;
+- the worktree goes beside the repository, in `worktrees/<repository>/<branch>`, and shows under its project with a
+  branch icon. Sessions started there work in its folder.
+- **Already on disk** lists worktrees made elsewhere (in a terminal, say): Add puts one under the project.
+
+A worktree is a project inside its project. Archive or Delete on it changes Pi only: the folder and the branch stay on
+disk until you run `git worktree remove`. You need Use on the project's machine, and git installed there.
+
 ## Limits
 
 - It lists projects right below the panel's root, not projects inside other places. Those stay in the tree.

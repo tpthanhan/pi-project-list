@@ -31,6 +31,7 @@ import { FolderReader, useProjectFolders } from "./project-folders.tsx";
 import styles from "./project-list.module.css";
 import { activityByPlace, type Filters, folderKey, NO_FILTERS, rootsOf, shownProjects } from "./projects.ts";
 import { GroupHead, TreeRow } from "./tree-rows.tsx";
+import { WorktreeAsks } from "./worktree-sheet.tsx";
 
 const web = plugin(projectListPlugin.name);
 
@@ -316,6 +317,7 @@ export function ProjectsSection({ root, model }: { readonly root: WorkspaceId; r
 					projects={projects}
 				/>
 			) : null}
+			<WorktreeAsks onAdded={(project) => model.toggle(project, true)} />
 			{adding ? <AddRoot onClose={sheet.close} root={root} taken={taken} /> : null}
 		</div>
 	);

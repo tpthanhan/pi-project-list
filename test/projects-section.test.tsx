@@ -20,6 +20,7 @@ import {
 import { componentOf, PageView, usePageView } from "@earendil-works/pi-roam/v1/web";
 import { LocationPicker, type LocationPickerProps } from "@earendil-works/pi-roam/v1/web/sessions";
 import { waitFor, within } from "@testing-library/dom";
+import { Worktrees } from "../contract.ts";
 import projectListWeb from "../web.tsx";
 
 const pi = ids.workspace("pi");
@@ -41,6 +42,7 @@ function project(key: string, name: string, defaults: string): StandInPlace {
 				ticks: ["read"],
 			},
 		],
+		makes: [ids.kind(Project.name)],
 		children: [
 			{ workspace: ids.workspace(`${key}-s`), kind: ids.kind(SessionWorkspace.name), name: `Session of ${name}` },
 		],
@@ -71,7 +73,9 @@ function PickCode(props: LocationPickerProps) {
 }
 
 let page: PageStandIns;
+let added: unknown[];
 beforeEach(async () => {
+	added = [];
 	const entries = standInRows("folder-entries", FolderEntryOrder, listed);
 	page = await pageStandIns(
 		{
@@ -103,6 +107,28 @@ beforeEach(async () => {
 					setFields: (args, ctx) => answer("setFields", args, ctx),
 				})),
 				entries,
+				{
+					serve: (host) =>
+						host.serve(
+							Worktrees,
+							({ folder }) => ({
+								read: async () => ({
+									kind: "repository" as const,
+									main: folder,
+									into: "C:/Code/worktrees/web",
+									current: "main",
+									local: ["main"],
+									remote: ["origin/theirs"],
+									worktrees: [{ path: "C:/Elsewhere/hotfix", branch: "hotfix" }],
+								}),
+								add: async (args) => {
+									added.push(args);
+									return { folder: "C:/Code/worktrees/web/feat-x" };
+								},
+							}),
+							{ admit: (_params, _principal, self) => self.derive([], () => allow({})) },
+						),
+				},
 				{
 					serve: (host) =>
 						host.serve(
@@ -222,6 +248,38 @@ it("opens a project in place", async () => {
 	const { element, queries } = await section();
 	await page.user.click(queries.getByRole("button", { name: /what is in web/ }));
 	await waitFor(() => assert.deepEqual(shown(element), ["docs", "Payments", "web", "Session of web"]));
+});
+
+/** Opens New worktree… from the row menu of "web". */
+async function openWorktrees() {
+	const { element } = await section();
+	const row = [...element.querySelectorAll("[data-coding-row]")].find((each) => each.textContent === "web")!;
+	await page.user.pointer({ keys: "[MouseRight]", target: row });
+	await page.user.click(await page.screen.findByRole("menuitem", { name: "New worktree…" }));
+	return page.screen.findByRole("textbox", { name: "Branch" });
+}
+
+it("makes a worktree from a project's menu, and its place inside the project", async () => {
+	const field = await openWorktrees();
+	await page.user.type(field, "feat/x");
+	await page.screen.findByText("C:/Code/worktrees/web/feat-x");
+	await page.user.click(page.screen.getByRole("button", { name: "Create worktree" }));
+	await waitFor(() => assert.ok(page.screen.queryByRole("textbox", { name: "Branch" }) === null));
+	assert.deepEqual(added, [{ branch: "feat/x", from: "main" }]);
+	const made = page.log.calls.find(({ method }) => method === "makeWorkspace");
+	assert.deepEqual(made?.args, {
+		kind: Project.name,
+		name: "feat/x",
+		input: { folder: "C:/Code/worktrees/web/feat-x", machine },
+	});
+	assert.deepEqual(made?.params, { workspace: ids.workspace("p1") });
+});
+
+it("adds a worktree already on disk without git making one", async () => {
+	await openWorktrees();
+	await page.user.click(await page.screen.findByRole("button", { name: "Add hotfix" }));
+	await waitFor(() => assert.ok(page.log.calls.some(({ method }) => method === "makeWorkspace")));
+	assert.deepEqual(added, []);
 });
 
 it("adds a root folder's children but those that are projects, and names one refused", async () => {
